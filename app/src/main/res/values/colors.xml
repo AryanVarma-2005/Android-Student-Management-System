@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Palette - Indigo/Deep Purple base -->
+    <color name="primary">#6366F1</color>
+    <color name="primary_variant">#4F46E5</color>
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Secondary Palette - Teal/Cyan -->
+    <color name="secondary">#06B6D4</color>
+    <color name="secondary_variant">#0891B2</color>
+    <color name="on_secondary">#FFFFFF</color>
+
+    <!-- Accent/Categorical Colors -->
+    <color name="accent_orange">#F59E0B</color>
+    <color name="accent_pink">#EC4899</color>
+    <color name="accent_green">#10B981</color>
+    <color name="accent_purple">#8B5CF6</color>
+
+    <!-- Semantic Colors -->
+    <color name="success">#10B981</color>
+    <color name="error">#EF4444</color>
+    <color name="warning">#F59E0B</color>
+    <color name="info">#3B82F6</color>
+
+    <!-- Background and Surface -->
+    <color name="background">#F8FAFC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F1F5F9</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#1E293B</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_hint">#94A3B8</color>
+
+    <!-- Helper Colors -->
+    <color name="divider">#E2E8F0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- Card Backgrounds -->
+    <color name="card_blue">#EFF6FF</color>
+    <color name="card_green">#ECFDF5</color>
+    <color name="card_orange">#FFFBEB</color>
+    <color name="card_red">#FEF2F2</color>
+    <color name="card_purple">#F5F3FF</color>
+</resources>

@@ -1,0 +1,70 @@
+<resources>
+    <string name="app_name">Student Management</string>
+    <string name="action_settings">Settings</string>
+
+    <!-- Login & Register -->
+    <string name="login">Login</string>
+    <string name="register">Register</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="dont_have_account">Don\'t have an account? </string>
+    <string name="already_have_account">Already have an account? </string>
+    <string name="create_account">Create Account</string>
+    <string name="join_edutrack">Join Student Management for Teachers</string>
+    <string name="full_name">Full Name</string>
+    <string name="school_name">School Name</string>
+    <string name="subject_department">Subject/Department</string>
+    <string name="sign_up">Sign Up</string>
+
+    <!-- Navigation -->
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="lorem_ipsum">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</string>
+
+    <!-- Dashboard -->
+    <string name="good_morning">Good Morning, %1$s!</string>
+    <string name="students">Students</string>
+    <string name="courses">Courses</string>
+    <string name="today">Today</string>
+    <string name="tasks">Tasks</string>
+    <string name="todays_schedule">Today\'s Schedule</string>
+    <string name="upcoming_events">Upcoming Events</string>
+    <string name="attendance_alert">Attendance Alert</string>
+    <string name="low_attendance_warning">%1$d students below 75%% attendance</string>
+    <string name="quick_actions">Quick Actions</string>
+    <string name="mark_attendance_short">Attendance</string>
+    <string name="add_student_short">Add Student</string>
+    <string name="add_course_short">Add Course</string>
+    <string name="add_event_short">Add Event</string>
+    <string name="view_reports_short">Reports</string>
+
+    <!-- Students -->
+    <string name="search_students">Search Students</string>
+    <string name="no_students_found">No students found</string>
+    <string name="add_new_student">Add New Student</string>
+    <string name="roll_number">Roll Number</string>
+    <string name="select_course">Select Course</string>
+    <string name="save_student">Save Student</string>
+    <string name="roll_no_format">Roll No: %1$s</string>
+
+    <!-- Courses -->
+    <string name="no_courses_added">No courses added yet</string>
+    <string name="add_new_course">Add New Course</string>
+    <string name="course_name">Course Name</string>
+    <string name="course_code">Course Code</string>
+    <string name="room_number">Room Number</string>
+    <string name="description">Description</string>
+    <string name="create_course">Create Course</string>
+    <string name="room_format">Room: %1$s</string>
+    <string name="students_count_format">%1$d Students</string>
+
+    <!-- Attendance -->
+    <string name="attendance">Attendance</string>
+    <string name="mark_attendance">Mark Attendance</string>
+    <string name="present">Present</string>
+    <string name="absent">Absent</string>
+    <string name="late">Late</string>
+    <string name="save_attendance">Save Attendance</string>
+
+</resources>
