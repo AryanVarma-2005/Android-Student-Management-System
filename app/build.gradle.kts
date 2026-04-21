@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.studentmanagementsystem"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -29,6 +29,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
     buildFeatures {
         viewBinding = true
@@ -36,6 +37,8 @@ android {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.constraintlayout)
@@ -56,7 +59,13 @@ dependencies {
     implementation(libs.glide)
     implementation(libs.lottie)
     implementation(libs.mp.android.chart)
-    implementation(libs.itextpdf)
+    
+    // Excel Support
+    implementation(libs.poi)
+    implementation(libs.poi.ooxml)
+
+    // PDF Support
+    implementation(libs.itext)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

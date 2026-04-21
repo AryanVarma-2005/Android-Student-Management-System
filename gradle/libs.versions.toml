@@ -13,8 +13,10 @@ googleServices = "4.4.4"
 glide = "4.16.0"
 lottie = "6.4.0"
 mpAndroidChart = "3.1.0"
-itextpdf = "5.5.13.3"
 playServicesAuth = "21.5.1"
+poi = "5.2.5"
+desugarJdkLibs = "2.1.5"
+itext = "5.5.13.5"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -40,7 +42,10 @@ play-services-auth = { group = "com.google.android.gms", name = "play-services-a
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 lottie = { group = "com.airbnb.android", name = "lottie", version.ref = "lottie" }
 mp-android-chart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpAndroidChart" }
-itextpdf = { group = "com.itextpdf", name = "itextpdf", version.ref = "itextpdf" }
+poi = { group = "org.apache.poi", name = "poi", version.ref = "poi" }
+poi-ooxml = { group = "org.apache.poi", name = "poi-ooxml", version.ref = "poi" }
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+itext = { group = "com.itextpdf", name = "itextpdf", version.ref = "itext" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

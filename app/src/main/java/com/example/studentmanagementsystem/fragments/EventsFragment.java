@@ -21,9 +21,13 @@ import com.example.studentmanagementsystem.presenters.EventsPresenter;
 import com.example.studentmanagementsystem.repository.EventRepository;
 import com.example.studentmanagementsystem.views.EventsView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.tabs.TabLayout;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,6 +38,7 @@ public class EventsFragment extends Fragment implements EventsView {
     private EventsAdapter adapter;
     private EventRepository repository;
     private final Calendar eventCalendar = Calendar.getInstance();
+    private List<Event> allEvents = new ArrayList<>();
 
     @Nullable
     @Override
@@ -49,6 +54,7 @@ public class EventsFragment extends Fragment implements EventsView {
         presenter = new EventsPresenter(this);
         repository = new EventRepository();
         setupRecyclerView();
+        setupTabs();
 
         binding.fabAddEvent.setOnClickListener(v -> showAddEventDialog());
         
@@ -70,6 +76,59 @@ public class EventsFragment extends Fragment implements EventsView {
                 }
             });
         });
+    }
+
+    private void setupTabs() {
+        binding.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                filterEvents(tab.getPosition());
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {}
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {}
+        });
+    }
+
+    private void filterEvents(int position) {
+        if (allEvents == null || allEvents.isEmpty()) {
+            showEmptyState();
+            return;
+        }
+
+        List<Event> filteredList = new ArrayList<>();
+        long currentTime = System.currentTimeMillis();
+
+        for (Event event : allEvents) {
+            if (event.getDate() != null) {
+                if (position == 0) { // Upcoming
+                    if (event.getDate().getTime() >= currentTime - 86400000) { // Current day or future
+                        filteredList.add(event);
+                    }
+                } else { // Past
+                    if (event.getDate().getTime() < currentTime - 86400000) {
+                        filteredList.add(event);
+                    }
+                }
+            }
+        }
+
+        // Sort by date: Upcoming (Ascending), Past (Descending)
+        Collections.sort(filteredList, (e1, e2) -> {
+            if (e1.getDate() == null || e2.getDate() == null) return 0;
+            if (position == 0) return e1.getDate().compareTo(e2.getDate());
+            else return e2.getDate().compareTo(e1.getDate());
+        });
+
+        if (filteredList.isEmpty()) {
+            showEmptyState();
+        } else {
+            hideEmptyState();
+            adapter.setEvents(filteredList);
+        }
     }
 
     private void showAddEventDialog() {
@@ -123,7 +182,8 @@ public class EventsFragment extends Fragment implements EventsView {
 
     @Override
     public void onEventsLoaded(List<Event> events) {
-        adapter.setEvents(events);
+        this.allEvents = events;
+        filterEvents(binding.tabLayout.getSelectedTabPosition());
     }
 
     @Override

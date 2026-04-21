@@ -106,6 +106,9 @@ public class DashboardFragment extends Fragment {
         binding.btnMarkMarksAction.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_grades));
         binding.btnAddEventAction.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_events));
         binding.btnViewReportsAction.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_reports));
+        
+        // Fix: Added View All Events listener
+        binding.btnViewAllEvents.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.navigation_events));
     }
 
     private void fetchStats() {

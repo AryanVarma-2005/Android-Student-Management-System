@@ -1,6 +1,7 @@
 package com.example.studentmanagementsystem.fragments;
 
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,9 +18,11 @@ import com.example.studentmanagementsystem.databinding.FragmentReportsBinding;
 import com.example.studentmanagementsystem.models.Attendance;
 import com.example.studentmanagementsystem.models.Course;
 import com.example.studentmanagementsystem.models.Grade;
+import com.example.studentmanagementsystem.models.Student;
+import com.example.studentmanagementsystem.utils.AttendanceCalculator;
 import com.example.studentmanagementsystem.utils.Constants;
+import com.example.studentmanagementsystem.utils.PDFExporter;
 import com.github.mikephil.charting.animation.Easing;
-import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.BarData;
@@ -29,7 +32,6 @@ import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
-import com.github.mikephil.charting.formatter.PercentFormatter;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -44,6 +46,14 @@ public class ReportsFragment extends Fragment {
     private FragmentReportsBinding binding;
     private DatabaseReference mDatabase;
 
+    private final List<Student> students = new ArrayList<>();
+    private final Map<String, List<Grade>> studentGrades = new HashMap<>();
+    private final Map<String, String> courseNames = new HashMap<>();
+    private final Map<String, Double> studentAttendance = new HashMap<>();
+    
+    private int countPresent = 0, countAbsent = 0, countLate = 0;
+    private final Map<String, Double> courseAverages = new HashMap<>();
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -57,205 +67,163 @@ public class ReportsFragment extends Fragment {
         mDatabase = FirebaseDatabase.getInstance().getReference();
 
         setupCharts();
-        loadAttendanceData();
-        loadPerformanceData();
+        loadAllData();
 
-        binding.btnExportPDF.setOnClickListener(v -> {
-            Toast.makeText(getContext(), "Exporting PDF...", Toast.LENGTH_SHORT).show();
-        });
+        binding.btnExportPDF.setText("Generate PDF Report");
+        binding.btnExportPDF.setOnClickListener(v -> exportToPDF());
     }
 
     private void setupCharts() {
-        // --- Pie Chart Setup (Attendance) ---
         binding.pieChart.setUsePercentValues(true);
         binding.pieChart.getDescription().setEnabled(false);
-        binding.pieChart.setExtraOffsets(5, 10, 5, 5);
-        binding.pieChart.setDragDecelerationFrictionCoef(0.95f);
         binding.pieChart.setDrawHoleEnabled(true);
         binding.pieChart.setHoleColor(Color.WHITE);
-        binding.pieChart.setTransparentCircleRadius(61f);
-        binding.pieChart.setHoleRadius(58f);
-        binding.pieChart.setDrawCenterText(true);
-        binding.pieChart.setRotationAngle(0);
-        binding.pieChart.setRotationEnabled(true);
-        binding.pieChart.setHighlightPerTapEnabled(true);
         binding.pieChart.setCenterText("Attendance");
-        binding.pieChart.setCenterTextSize(18f);
         binding.pieChart.animateY(1400, Easing.EaseInOutQuad);
 
-        Legend l = binding.pieChart.getLegend();
-        l.setVerticalAlignment(Legend.LegendVerticalAlignment.TOP);
-        l.setHorizontalAlignment(Legend.LegendHorizontalAlignment.RIGHT);
-        l.setOrientation(Legend.LegendOrientation.VERTICAL);
-        l.setDrawInside(false);
-        l.setEnabled(true);
-
-        // --- Bar Chart Setup (Performance) ---
-        binding.barChart.setDrawBarShadow(false);
-        binding.barChart.setDrawValueAboveBar(true);
         binding.barChart.getDescription().setEnabled(false);
-        binding.barChart.setMaxVisibleValueCount(60);
-        binding.barChart.setPinchZoom(false);
         binding.barChart.setDrawGridBackground(false);
-
         XAxis xAxis = binding.barChart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setDrawGridLines(false);
-        xAxis.setGranularity(1f);
-        xAxis.setLabelCount(7);
-        xAxis.setLabelRotationAngle(-30);
-        xAxis.setTextSize(10f);
-
         YAxis leftAxis = binding.barChart.getAxisLeft();
-        leftAxis.setLabelCount(8, false);
-        leftAxis.setPosition(YAxis.YAxisLabelPosition.OUTSIDE_CHART);
-        leftAxis.setSpaceTop(15f);
         leftAxis.setAxisMinimum(0f);
         leftAxis.setAxisMaximum(100f);
-        leftAxis.setDrawGridLines(true);
-        leftAxis.setGridColor(Color.LTGRAY);
-
         binding.barChart.getAxisRight().setEnabled(false);
-        binding.barChart.getLegend().setEnabled(false);
-        binding.barChart.animateY(1500);
     }
 
-    private void loadAttendanceData() {
-        mDatabase.child(Constants.COLLECTION_ATTENDANCE)
-                .get()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful() && task.getResult() != null) {
-                        int present = 0, absent = 0, late = 0;
-                        for (DataSnapshot snapshot : task.getResult().getChildren()) {
-                            Attendance attendance = snapshot.getValue(Attendance.class);
-                            if (attendance != null) {
-                                String status = attendance.getStatus();
-                                if (Constants.ATTENDANCE_PRESENT.equals(status)) present++;
-                                else if (Constants.ATTENDANCE_ABSENT.equals(status)) absent++;
-                                else if (Constants.ATTENDANCE_LATE.equals(status)) late++;
-                            }
-                        }
-                        updatePieChart(present, absent, late);
-                    }
-                });
+    private void loadAllData() {
+        mDatabase.child(Constants.COLLECTION_COURSES).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful() && task.getResult() != null) {
+                for (DataSnapshot snap : task.getResult().getChildren()) {
+                    Course c = snap.getValue(Course.class);
+                    if (c != null) courseNames.put(c.getCourseId(), c.getName());
+                }
+            }
+        });
+
+        mDatabase.child(Constants.COLLECTION_STUDENTS).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful() && task.getResult() != null) {
+                students.clear();
+                for (DataSnapshot snap : task.getResult().getChildren()) {
+                    Student s = snap.getValue(Student.class);
+                    if (s != null) students.add(s);
+                }
+                loadGradesAndAttendance();
+            }
+        });
     }
 
-    private void loadPerformanceData() {
-        mDatabase.child(Constants.COLLECTION_COURSES)
-                .get()
-                .addOnCompleteListener(courseTask -> {
-                    if (courseTask.isSuccessful() && courseTask.getResult() != null) {
-                        Map<String, String> courseNamesMap = new HashMap<>();
-                        for (DataSnapshot snapshot : courseTask.getResult().getChildren()) {
-                            Course c = snapshot.getValue(Course.class);
-                            if (c != null) {
-                                courseNamesMap.put(c.getCourseId(), c.getName());
-                            }
+    private void loadGradesAndAttendance() {
+        mDatabase.child(Constants.COLLECTION_GRADES).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful() && task.getResult() != null) {
+                studentGrades.clear();
+                Map<String, List<Double>> coursePerfMap = new HashMap<>();
+                
+                for (DataSnapshot snap : task.getResult().getChildren()) {
+                    Grade g = snap.getValue(Grade.class);
+                    if (g != null) {
+                        if (!studentGrades.containsKey(g.getStudentId())) {
+                            studentGrades.put(g.getStudentId(), new ArrayList<>());
                         }
-
-                        mDatabase.child(Constants.COLLECTION_GRADES)
-                                .get()
-                                .addOnCompleteListener(gradeTask -> {
-                                    if (gradeTask.isSuccessful() && gradeTask.getResult() != null) {
-                                        Map<String, List<Double>> coursePerformance = new HashMap<>();
-                                        
-                                        for (DataSnapshot snapshot : gradeTask.getResult().getChildren()) {
-                                            Grade grade = snapshot.getValue(Grade.class);
-                                            if (grade != null) {
-                                                String courseId = grade.getCourseId();
-                                                if (courseId != null) {
-                                                    if (!coursePerformance.containsKey(courseId)) {
-                                                        coursePerformance.put(courseId, new ArrayList<>());
-                                                    }
-                                                    coursePerformance.get(courseId).add(grade.getPercentage());
-                                                }
-                                            }
-                                        }
-                                        updateBarChart(coursePerformance, courseNamesMap);
-                                    }
-                                });
+                        studentGrades.get(g.getStudentId()).add(g);
+                        
+                        if (!coursePerfMap.containsKey(g.getCourseId())) {
+                            coursePerfMap.put(g.getCourseId(), new ArrayList<>());
+                        }
+                        coursePerfMap.get(g.getCourseId()).add(g.getPercentage());
                     }
-                });
+                }
+                
+                courseAverages.clear();
+                for (Map.Entry<String, List<Double>> entry : coursePerfMap.entrySet()) {
+                    double sum = 0;
+                    for (Double d : entry.getValue()) sum += d;
+                    courseAverages.put(entry.getKey(), sum / entry.getValue().size());
+                }
+                updateBarChart();
+            }
+        });
+
+        mDatabase.child(Constants.COLLECTION_ATTENDANCE).get().addOnCompleteListener(task -> {
+            if (task.isSuccessful() && task.getResult() != null) {
+                countPresent = 0; countAbsent = 0; countLate = 0;
+                Map<String, List<Attendance>> attendanceMap = new HashMap<>();
+                
+                for (DataSnapshot snap : task.getResult().getChildren()) {
+                    Attendance a = snap.getValue(Attendance.class);
+                    if (a != null) {
+                        if (Constants.ATTENDANCE_PRESENT.equals(a.getStatus())) countPresent++;
+                        else if (Constants.ATTENDANCE_ABSENT.equals(a.getStatus())) countAbsent++;
+                        else if (Constants.ATTENDANCE_LATE.equals(a.getStatus())) countLate++;
+                        
+                        if (!attendanceMap.containsKey(a.getStudentId())) {
+                            attendanceMap.put(a.getStudentId(), new ArrayList<>());
+                        }
+                        attendanceMap.get(a.getStudentId()).add(a);
+                    }
+                }
+                
+                studentAttendance.clear();
+                for (String sId : attendanceMap.keySet()) {
+                    studentAttendance.put(sId, AttendanceCalculator.calculatePercentage(attendanceMap.get(sId)));
+                }
+                
+                updatePieChart(countPresent, countAbsent, countLate);
+            }
+        });
     }
 
     private void updatePieChart(int present, int absent, int late) {
-        if (binding == null) return;
-
+        if (binding == null || !isAdded()) return;
         List<PieEntry> entries = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
-
-        if (present > 0) {
-            entries.add(new PieEntry(present, "Present"));
-            colors.add(ContextCompat.getColor(requireContext(), R.color.success));
-        }
-        if (absent > 0) {
-            entries.add(new PieEntry(absent, "Absent"));
-            colors.add(ContextCompat.getColor(requireContext(), R.color.error));
-        }
-        if (late > 0) {
-            entries.add(new PieEntry(late, "Late"));
-            colors.add(ContextCompat.getColor(requireContext(), R.color.warning));
-        }
-
-        if (entries.isEmpty()) {
-            binding.pieChart.clear();
-            binding.pieChart.setNoDataText("No attendance data available");
-            return;
-        }
-
+        if (present > 0) { entries.add(new PieEntry(present, "Present")); colors.add(ContextCompat.getColor(requireContext(), R.color.success)); }
+        if (absent > 0) { entries.add(new PieEntry(absent, "Absent")); colors.add(ContextCompat.getColor(requireContext(), R.color.error)); }
+        if (late > 0) { entries.add(new PieEntry(late, "Late")); colors.add(ContextCompat.getColor(requireContext(), R.color.warning)); }
+        
         PieDataSet dataSet = new PieDataSet(entries, "");
         dataSet.setColors(colors);
-        dataSet.setSliceSpace(3f);
-        dataSet.setSelectionShift(5f);
-
-        PieData data = new PieData(dataSet);
-        data.setValueFormatter(new PercentFormatter(binding.pieChart));
-        data.setValueTextSize(11f);
-        data.setValueTextColor(Color.WHITE);
-
-        binding.pieChart.setData(data);
+        binding.pieChart.setData(new PieData(dataSet));
         binding.pieChart.invalidate();
     }
 
-    private void updateBarChart(Map<String, List<Double>> coursePerformance, Map<String, String> courseNamesMap) {
-        if (binding == null) return;
-
+    private void updateBarChart() {
+        if (binding == null || !isAdded()) return;
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        int index = 0;
-
-        for (Map.Entry<String, List<Double>> entry : coursePerformance.entrySet()) {
-            String courseId = entry.getKey();
-            List<Double> percentages = entry.getValue();
-            
-            double sum = 0;
-            for (Double p : percentages) sum += p;
-            float average = (float) (sum / percentages.size());
-
-            entries.add(new BarEntry(index, average));
-            String courseName = courseNamesMap.get(courseId);
-            labels.add(courseName != null ? courseName : "Unknown");
-            index++;
+        int i = 0;
+        for (Map.Entry<String, Double> entry : courseAverages.entrySet()) {
+            entries.add(new BarEntry(i++, entry.getValue().floatValue()));
+            labels.add(courseNames.getOrDefault(entry.getKey(), "Unknown"));
         }
+        BarDataSet dataSet = new BarDataSet(entries, "Avg Performance");
+        dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.primary));
+        binding.barChart.setData(new BarData(dataSet));
+        binding.barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        binding.barChart.invalidate();
+    }
 
-        if (entries.isEmpty()) {
-            binding.barChart.clear();
-            binding.barChart.setNoDataText("No performance data available");
+    private void exportToPDF() {
+        if (students.isEmpty()) {
+            Toast.makeText(getContext(), "No student data to export", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        BarDataSet dataSet = new BarDataSet(entries, "Average Performance %");
-        dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.primary));
-        dataSet.setDrawValues(true);
-        dataSet.setValueTextSize(10f);
-        dataSet.setHighLightColor(Color.rgb(255, 204, 11));
+        Toast.makeText(getContext(), "Generating Detailed PDF Report...", Toast.LENGTH_SHORT).show();
+        Uri uri = PDFExporter.exportDetailedReport(
+                requireContext(),
+                students,
+                studentGrades,
+                studentAttendance
+        );
 
-        BarData data = new BarData(dataSet);
-        data.setBarWidth(0.6f);
-
-        binding.barChart.setData(data);
-        binding.barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
-        binding.barChart.invalidate();
+        if (uri != null) {
+            Toast.makeText(getContext(), "PDF saved to Downloads", Toast.LENGTH_LONG).show();
+            PDFExporter.openFile(requireContext(), uri, "application/pdf");
+        } else {
+            Toast.makeText(getContext(), "Failed to generate PDF", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
